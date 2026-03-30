@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ev Kası 🏠</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ─── LOGIN EKRANI ─────────────────────────────────────────────────── -->
+<div id="login-overlay">
+  <div class="login-logo">
+    <div class="login-icon">🏠</div>
+    <h1 class="login-title">Ev <span>Kası</span></h1>
+    <p class="login-sub">Kim olduğunu seç ve giriş yap</p>
+  </div>
+  <div class="login-card">
+    <div class="login-buttons">
+      <button class="login-btn login-btn-admin" onclick="loginAs('Ege')">
+        <span class="login-btn-icon">👑</span>
+        <div>
+          <div class="login-btn-name">Ege</div>
+          <div class="login-btn-role">Admin · Tam Yetki</div>
+        </div>
+        <span class="login-btn-arrow">→</span>
+      </button>
+      <button class="login-btn login-btn-eray" onclick="loginAs('Eray')">
+        <span class="login-btn-icon">🔵</span>
+        <div>
+          <div class="login-btn-name">Eray</div>
+          <div class="login-btn-role">Üye</div>
+        </div>
+        <span class="login-btn-arrow">→</span>
+      </button>
+      <button class="login-btn login-btn-ahmet" onclick="loginAs('Ahmet')">
+        <span class="login-btn-icon">🟠</span>
+        <div>
+          <div class="login-btn-name">Ahmet</div>
+          <div class="login-btn-role">Üye</div>
+        </div>
+        <span class="login-btn-arrow">→</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── ANA UYGULAMA ─────────────────────────────────────────────────── -->
+<div id="app" class="app-hidden">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏠</div>
+    <h1>Ev <span>Kası</span></h1>
+  </div>
+  <div class="header-actions">
+    <div id="current-user-display" class="user-badge"></div>
+    <button class="btn btn-undo" id="btn-undo" onclick="undoLast()">↩ Geri Al</button>
+    <button class="btn btn-primary" onclick="openExpenseModal()">+ Harcama Ekle</button>
+    <button class="btn btn-secondary" onclick="openPaymentModal()">💸 Ödeme Yaptım</button>
+    <button class="btn btn-ghost" onclick="logout()" title="Çıkış Yap">🚪</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- BAKIYELER -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="icon" style="background:var(--accent-glow)">⚖️</div>
+        Güncel Borçlar
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="balance-grid" id="balance-grid">
+        <div class="list-empty">Yükleniyor...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KAYITLAR (sekmeli) -->
+  <div class="card">
+    <div class="card-header history-card-header">
+      <div class="card-title">
+        <div class="icon" style="background:rgba(122,122,144,0.15)">📋</div>
+        Kayıtlar
+      </div>
+      <div class="history-header-right">
+        <div class="tabs" id="history-tabs">
+          <button class="tab active" data-htab="all"      onclick="switchHistoryTab('all')">Tümü</button>
+          <button class="tab"        data-htab="expenses" onclick="switchHistoryTab('expenses')">🧾 Harcamalar</button>
+          <button class="tab"        data-htab="payments" onclick="switchHistoryTab('payments')">💸 Ödemeler</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-clear-history" onclick="clearHistory()">🗑️ Temizle</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="history-all"><div class="list-empty">Yükleniyor...</div></div>
+      <div id="history-expenses" style="display:none"><div class="list-empty">Yükleniyor...</div></div>
+      <div id="history-payments" style="display:none"><div class="list-empty">Yükleniyor...</div></div>
+    </div>
+  </div>
+
+</main>
+</div><!-- /#app -->
+
+<!-- HARCAMA MODAL -->
+<div class="modal-overlay" id="expense-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🧾 Yeni Harcama</div>
+      <button class="modal-close" onclick="closeExpenseModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="expense-form" onsubmit="return false">
+        <div class="form-grid">
+          <div class="form-group form-full">
+            <label>Açıklama</label>
+            <input type="text" id="exp-desc" placeholder="Market, kira, elektrik..." maxlength="100" />
+          </div>
+          <div class="form-group">
+            <label>Tutar (₺)</label>
+            <input type="number" id="exp-amount" placeholder="0.00" min="0.01" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>Kim Ödedi?</label>
+            <select id="exp-paid-by">
+              <option value="">Seç...</option>
+              <option value="Ege">Ege</option>
+              <option value="Eray">Eray</option>
+              <option value="Ahmet">Ahmet</option>
+            </select>
+          </div>
+          <div class="form-group form-full">
+            <label>Dahil Olanlar</label>
+            <div class="checkbox-group">
+              <label class="checkbox-label"><input type="checkbox" class="participant-cb" value="Ege" />Ege</label>
+              <label class="checkbox-label"><input type="checkbox" class="participant-cb" value="Eray" />Eray</label>
+              <label class="checkbox-label"><input type="checkbox" class="participant-cb" value="Ahmet" />Ahmet</label>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeExpenseModal()">İptal</button>
+      <button class="btn btn-primary" onclick="submitExpense()">Harcama Ekle</button>
+    </div>
+  </div>
+</div>
+
+<!-- ÖDEME MODAL -->
+<div class="modal-overlay" id="payment-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">💸 Ödeme Kaydı</div>
+      <button class="modal-close" onclick="closePaymentModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="payment-form" onsubmit="return false">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Kim Ödedi?</label>
+            <select id="pay-from">
+              <option value="">Seç...</option>
+              <option value="Ege">Ege</option>
+              <option value="Eray">Eray</option>
+              <option value="Ahmet">Ahmet</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Kime Ödedi?</label>
+            <select id="pay-to">
+              <option value="">Seç...</option>
+              <option value="Ege">Ege</option>
+              <option value="Eray">Eray</option>
+              <option value="Ahmet">Ahmet</option>
+            </select>
+          </div>
+          <div class="form-group form-full">
+            <label>Tutar (₺)</label>
+            <input type="number" id="pay-amount" placeholder="0.00" min="0.01" step="0.01" />
+          </div>
+          <div class="form-group form-full">
+            <label>Not (opsiyonel)</label>
+            <input type="text" id="pay-note" placeholder="Kira ödemesi, borç kapama..." maxlength="100" />
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closePaymentModal()">İptal</button>
+      <button class="btn btn-primary" onclick="submitPayment()">Ödemeyi Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- KİŞİ MODAL -->
+<div class="modal-overlay" id="person-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="person-modal-title">Kişi Detayı</div>
+      <button class="modal-close" onclick="closePersonModal()">×</button>
+    </div>
+    <div class="modal-body" style="max-height: 340px; overflow-y: auto;">
+      <div id="person-activity-list"><div class="list-empty">Yükleniyor...</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/static/script.js"></script>
+</body>
+</html>
